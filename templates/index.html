@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Modern Tic Tac Toe — neon browser game with AI mode" />
+  <title>Neon Tic Tac Toe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div id="loader" class="loader" aria-hidden="false">
+    <div class="loader__inner">
+      <div class="loader__grid">
+        <span></span><span></span><span></span>
+        <span></span><span class="loader__center">✦</span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <p class="loader__text">Loading Neon Tic Tac Toe</p>
+      <div class="loader__bar"><div class="loader__bar-fill"></div></div>
+    </div>
+  </div>
+
+  <canvas id="particles" class="particles" aria-hidden="true"></canvas>
+  <div class="bg-gradient" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora__orb aurora__orb--1"></span>
+    <span class="aurora__orb aurora__orb--2"></span>
+    <span class="aurora__orb aurora__orb--3"></span>
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <div class="page page--enter">
+    <header class="navbar glass">
+      <a href="/" class="navbar__brand">
+        <span class="navbar__icon" aria-hidden="true">⊞</span>
+        <span class="navbar__title">Neon<span class="text-accent">XO</span></span>
+      </a>
+      <nav class="navbar__nav" aria-label="Game actions">
+        <button type="button" id="btn-sound" class="btn btn--icon" title="Toggle sound (M)" aria-pressed="true">
+          <span class="icon" aria-hidden="true">🔊</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <h1 class="game-title">
+        <span class="game-title__line" data-text="TIC">TIC</span>
+        <span class="game-title__line game-title__line--accent" data-text="TAC">TAC</span>
+        <span class="game-title__line" data-text="TOE">TOE</span>
+      </h1>
+      <p class="game-subtitle" id="game-subtitle">Two-player · Player X vs Player O</p>
+
+      <!-- Game mode -->
+      <div class="mode-switch glass" role="group" aria-label="Game mode">
+        <button type="button" class="mode-switch__btn mode-switch__btn--active" data-mode="twoPlayer" id="mode-two">
+          <span class="icon">👥</span> 2 Players
+        </button>
+        <button type="button" class="mode-switch__btn" data-mode="vsCpu" id="mode-cpu">
+          <span class="icon">🤖</span> vs CPU
+        </button>
+      </div>
+
+      <section class="scoreboard glass" aria-label="Scoreboard">
+        <div class="scoreboard__player scoreboard__player--x scoreboard__player--active" id="score-x-wrap">
+          <span class="scoreboard__mark">✕</span>
+          <span class="scoreboard__label" id="label-x">Player X</span>
+          <span class="scoreboard__score" id="score-x">0</span>
+        </div>
+        <div class="scoreboard__divider">
+          <span class="scoreboard__vs">VS</span>
+          <span class="scoreboard__draws" id="score-draws" title="Draws">🤝 <span id="draw-count">0</span></span>
+        </div>
+        <div class="scoreboard__player scoreboard__player--o" id="score-o-wrap">
+          <span class="scoreboard__mark">○</span>
+          <span class="scoreboard__label" id="label-o">Player O</span>
+          <span class="scoreboard__score" id="score-o">0</span>
+        </div>
+      </section>
+
+      <div class="stats-row">
+        <div class="stat-chip glass">
+          <span class="stat-chip__label">Round</span>
+          <span class="stat-chip__value" id="stat-round">1</span>
+        </div>
+        <div class="stat-chip glass">
+          <span class="stat-chip__label">Moves</span>
+          <span class="stat-chip__value" id="stat-moves">0</span>
+        </div>
+        <div class="stat-chip glass stat-chip--streak" id="streak-chip" hidden>
+          <span class="stat-chip__label">Streak</span>
+          <span class="stat-chip__value" id="stat-streak">0</span>
+        </div>
+      </div>
+
+      <div class="turn-indicator glass turn-indicator--x" id="turn-indicator" role="status" aria-live="polite">
+        <span class="turn-indicator__pulse" aria-hidden="true"></span>
+        <span class="turn-indicator__icon" id="turn-icon">✕</span>
+        <span class="turn-indicator__text">
+          <span id="turn-label">Player</span> <strong id="turn-player">X</strong>'s turn
+        </span>
+      </div>
+
+      <div id="ai-thinking" class="ai-thinking" hidden>
+        <span class="ai-thinking__dots"><span></span><span></span><span></span></span>
+        CPU is thinking…
+      </div>
+
+      <section class="board-section">
+        <div class="board-wrap">
+          <svg class="win-line" id="win-line" aria-hidden="true">
+            <line id="win-line-stroke" x1="0" y1="0" x2="0" y2="0" />
+          </svg>
+          <div class="board glass" id="board" role="grid" aria-label="Tic tac toe board"></div>
+        </div>
+      </section>
+
+      <div class="controls">
+        <button type="button" id="btn-undo" class="btn btn--secondary" title="Undo (U)" disabled>
+          <span class="icon">↩</span> Undo
+        </button>
+        <button type="button" id="btn-swap" class="btn btn--secondary" title="Swap starting player">
+          <span class="icon">⇄</span> Swap Start
+        </button>
+        <button type="button" id="btn-restart" class="btn btn--primary" title="New game (N)">
+          <span class="icon">↻</span> New Game
+        </button>
+        <button type="button" id="btn-reset-scores" class="btn btn--secondary">
+          <span class="icon">⌫</span> Reset Scores
+        </button>
+      </div>
+
+      <p class="hints glass">
+        <span>Keys:</span> <kbd>1</kbd>–<kbd>9</kbd> cells · <kbd>N</kbd> new · <kbd>U</kbd> undo · <kbd>M</kbd> sound
+      </p>
+    </main>
+
+    <footer class="footer glass">
+      <p>Built with <span class="text-accent">Flask</span> · HTML · CSS · JavaScript</p>
+      <p class="footer__credit">Developed by <strong>NeonXO Studio</strong> · {{ current_year }}</p>
+    </footer>
+  </div>
+
+  <div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__content glass modal__content--pop">
+      <div class="modal__rays" aria-hidden="true"></div>
+      <div class="modal__icon" id="modal-icon" aria-hidden="true">🏆</div>
+      <h2 id="modal-title" class="modal__title">Player X Wins!</h2>
+      <p id="modal-message" class="modal__message">Congratulations!</p>
+      <div class="modal__stats" id="modal-stats"></div>
+      <button type="button" id="btn-play-again" class="btn btn--primary btn--glow">Play Again</button>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__content glass modal__content--pop">
+      <div class="modal__icon modal__icon--warn" aria-hidden="true">⚠</div>
+      <h2 id="confirm-title" class="modal__title">Start New Game?</h2>
+      <p class="modal__message">Current round progress will be cleared.</p>
+      <div class="modal__actions">
+        <button type="button" id="btn-confirm-yes" class="btn btn--primary">Yes, Restart</button>
+        <button type="button" id="btn-confirm-no" class="btn btn--secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/confetti.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+</body>
+</html>
